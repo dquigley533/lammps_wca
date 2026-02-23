@@ -1,0 +1,81 @@
+##################################################################
+#               Thermodynamic variables                          #
+##################################################################
+variable temperature equal 0.025
+variable density     equal 1.1 # Melts at 0.703
+
+
+# Total number of atoms (must have cbrt(n/4) = integer for fcc cube)
+variable n_atoms equal 2048
+variable nunits  equal floor((${n_atoms}/4)^(1.0/3.0)+0.5)
+
+# log file
+log log.wca_msd.txt
+
+##################################################################
+#                          Build system                          #
+##################################################################
+
+boundary p p p         # Periodic in all three directions
+units lj               # Use reduced LJ style units
+atom_style  atomic     # Uncharged point particles
+
+# Define a lattice with which to populate the simulation cell.
+# With units set to 'lj' the second argument to the lattice command
+# is the reduced density rho* and the spacings are multiples of that
+# required to acheive that density.
+lattice fcc ${density} spacing 1 1 1
+
+# Define a simulation cell called 'box' in lattice units,
+# consisting of 8x8x8 unit cells 
+region box block 0 ${nunits} 0 ${nunits} 0 ${nunits} units lattice
+
+# Create a simulation box from the region 'box' and fill
+# it with atoms.
+create_box   1 box
+create_atoms 1 box
+
+# Set the mass of the first (and only) atom type.
+mass 1 1.0
+
+# Sanity check that we got what we asked for
+variable total_atoms equal count(all)
+print "Total atoms in simulation: ${total_atoms}"
+
+
+##################################################################
+#               Set WCA potential - LJ style                     #
+##################################################################
+variable rmin equal 2.0^(1.0/6.0)
+variable opcut equal 1.5
+pair_style	lj/cut ${rmin} 
+pair_modify     shift yes
+pair_coeff	1 1 40.0 1.0 
+
+##################################################################
+#                        Simulation run                          #
+##################################################################
+
+# Set initial random velocities to a temperature
+# and constrain the cente of mass
+velocity all create ${temperature} 41787 dist gaussian mom yes
+fix comfix all momentum 1 linear 1 1 1
+
+
+# Simulation timestep.
+timestep 0.005
+
+
+# Output thermodynamic data every 100 steps, include displacement of the atoms
+thermo_style custom step temp press evdwl ecoul etail etotal fmax fnorm
+thermo 100
+
+
+
+# Canonical ensemble + langevin = canonical ensemble
+fix 1 all nve
+fix 2 all langevin ${temperature} ${temperature} 0.05 230547
+#fix 1 all nvt temp ${temperature} ${temperature}  0.05 tchain 5 
+run 500
+
+
