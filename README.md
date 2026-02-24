@@ -92,3 +92,5 @@ kspace_style pppm/dipole 1.0e-4
 
 Make sure you have the DIPOLE package installed into LAMMPS. Copy the `pair_wca_cut` files into `lammps/src`
 and the `pair_wca_cut_dipole_long` files into `lammps/src/DIPOLE`. 
+
+Then (re)compile LAMMPS as normal.
